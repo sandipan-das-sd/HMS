@@ -1,0 +1,99 @@
+# Production stack for a single VPS, with automatic HTTPS (Caddy + Let's Encrypt).
+#
+#   Frontend → https://hms.sandipandas.website
+#   API      → https://hms-api.sandipandas.website  (Swagger at /api/docs)
+#
+# Usage (on the server):
+#   cp .env.production.example .env      # fill in secrets
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Only Caddy is exposed (80/443). Postgres and the API are reachable only on the internal network.
+name: hms360
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-hms}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hms}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hms}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (min 32 chars)}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      CORS_ORIGINS: https://${WEB_DOMAIN:-hms.sandipandas.website}
+      SUMMARY_CACHE_TTL_SECONDS: ${SUMMARY_CACHE_TTL_SECONDS:-60}
+      SEED_ON_START: ${SEED_ON_START:-true}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-Admin@123}
+      REDIS_URL: redis://redis:6379
+      WS_PATH: ${WS_PATH:-/ws}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-HMS 360 <no-reply@hms360.local>}
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: https://${API_DOMAIN:-hms-api.sandipandas.website}/api/v1
+    restart: always
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    depends_on:
+      - api
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:-hms.sandipandas.website}
+      API_DOMAIN: ${API_DOMAIN:-hms-api.sandipandas.website}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@sandipandas.website}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:

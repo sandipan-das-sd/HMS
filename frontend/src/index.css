@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Brand (navy from the HMS 360 design) */
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dce7fb;
+  --color-brand-200: #bfd3f2;
+  --color-brand-500: #2f6fed;
+  --color-brand-600: #1f5fd6;
+  --color-brand-700: #154aa8;
+  --color-brand-800: #0f3f93;
+  --color-brand-900: #0b3b8f;
+
+  --color-canvas: #f5f7fb;
+  --color-line: #edf0f5;
+  --color-ink: #1b2236;
+  --color-muted: #8a93a6;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  ::selection {
+    @apply bg-brand-100;
+  }
+}
+
+@utility card {
+  @apply rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)];
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-brand-900 text-white hover:bg-brand-800;
+}
+@utility btn-ghost {
+  @apply btn text-slate-600 hover:bg-slate-100;
+}
+@utility input {
+  @apply w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+}
+@utility link {
+  @apply text-[11px] font-medium text-slate-500 hover:text-brand-700;
+}
+@utility th {
+  @apply px-4 py-2.5 text-left text-[11px] font-semibold whitespace-nowrap text-slate-600;
+}
+@utility td {
+  @apply px-4 py-3 text-xs whitespace-nowrap text-slate-600;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #eef1f6 25%, #f6f8fb 37%, #eef1f6 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+/* Thin scrollbars inside widgets */
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #dfe4ec; border-radius: 9999px; }
+
+.recharts-wrapper *:focus { outline: none; }
