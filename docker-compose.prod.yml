@@ -44,7 +44,7 @@ services:
       db:
         condition: service_healthy
       redis:
-        condition: service_healthy
+        condition: service_started # Redis is optional at the app level — never gate API startup on it
     environment:
       NODE_ENV: production
       PORT: 3000
