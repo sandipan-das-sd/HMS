@@ -81,6 +81,6 @@ class RedisCache {
   }
 }
 
-const cache = env.REDIS_URL ? new RedisCache(createRedisConnection()) : new Cache();
+const cache = env.REDIS_URL ? new RedisCache(createRedisConnection('cache')) : new Cache();
 
 module.exports = { Cache, RedisCache, cache };

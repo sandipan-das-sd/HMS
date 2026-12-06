@@ -1,6 +1,6 @@
 const { Queue } = require('bullmq');
 const { env } = require('../config/env');
-const { createRedisConnection } = require('../config/redis');
+const { createRedisConnection, logRedisError } = require('../config/redis');
 const { sendMail } = require('../services/email.service');
 
 const QUEUE_NAME = 'email';
@@ -8,7 +8,7 @@ const QUEUE_NAME = 'email';
 // BullMQ requires maxRetriesPerRequest: null on its own connections.
 const emailQueue = env.REDIS_URL
   ? new Queue(QUEUE_NAME, {
-      connection: createRedisConnection({ maxRetriesPerRequest: null }),
+      connection: createRedisConnection('email-queue', { maxRetriesPerRequest: null }),
       defaultJobOptions: {
         attempts: 3,
         backoff: { type: 'exponential', delay: 2000 },
@@ -17,6 +17,11 @@ const emailQueue = env.REDIS_URL
       },
     })
   : null;
+
+// BullMQ re-emits the connection's errors (plus its own internal duplicate
+// connections' errors) on the Queue itself; without a listener here an
+// unreachable Redis surfaces as an uncaught "error" event.
+if (emailQueue) emailQueue.on('error', (err) => logRedisError('email-queue', err));
 
 /**
  * Queues an email job so request handlers never block on SMTP.
