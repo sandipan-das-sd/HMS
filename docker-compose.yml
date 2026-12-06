@@ -26,6 +26,8 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    ports:
+      - "6379:6379" # exposed to the host so `npm run dev` (outside this compose network) can reach it
     volumes:
       - redisdata:/data
     healthcheck:
